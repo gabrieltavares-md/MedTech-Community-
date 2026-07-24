@@ -172,6 +172,33 @@ explícita, senão a primeira execução falha com erro obscuro em vez de mensag
 
 ---
 
+## R9 — Adaptador de axe para Vitest (resolvido em T030, durante a implementação)
+
+**Decision**: **`axe-core` chamado diretamente** no teste — `import axe from "axe-core"` e
+`await axe.run(container)` sobre o `container` retornado por `@testing-library/react`. Sem
+adaptador.
+
+**Rationale**: nenhum adaptador foi validado nem instalado, porque nenhum consta da lista fechada
+de 9 dependências aprovada em T004 (R6) — a lista cobre apenas `axe-core` e `@axe-core/playwright`,
+não `jest-axe` nem `vitest-axe`. A própria T030 já previa esse caminho como alternativa caso
+nenhum adaptador servisse: "se nenhum servir, invocar `axe-core` diretamente no teste."
+
+**Validado empiricamente** (spike descartável, rodado e removido antes do canário real): `axe.run()`
+funciona normalmente contra DOM renderizado em jsdom via RTL — detecta elemento sem nome acessível
+(`<button />` sem texto) e aprova o mesmo elemento com nome acessível. Confirma também, na prática,
+o achado de R5: rodar isoladamente a regra `color-contrast` retorna `incomplete` (não `violations`
+nem `passes`) em jsdom — a regra não consegue produzir veredito sem layout/renderização real.
+
+**Alternativas consideradas e rejeitadas**:
+- **`jest-axe`** — não está na lista aprovada de T004; instalá-lo exigiria novo pedido ao dono.
+  Tecnicamente compatível com Vitest (usa `expect.extend`, que o Vitest também implementa), mas
+  não avaliado por estar fora do escopo de dependências já aprovado.
+- **`vitest-axe`** — mesmo motivo: fora da lista fechada de T004.
+
+**Consequência**: o canário de T031 monta o assert manualmente (`expect(results.violations).toHaveLength(0)`)
+em vez de usar um matcher dedicado tipo `toHaveNoViolations()` — funcionalmente equivalente, um
+pouco mais verboso.
+
 ## Lacunas declaradas
 
 - **Versões de pacote**: não afirmadas aqui. Resolvidas na instalação e registradas no lockfile.

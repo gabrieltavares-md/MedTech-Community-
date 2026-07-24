@@ -36,7 +36,11 @@ export default function NewsletterCTA() {
               <p className="text-[#00f0ff] font-medium">Obrigado! Você está na lista. ✓</p>
             ) : (
               <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3 w-full md:w-auto md:min-w-[360px]">
+                <label htmlFor="newsletter-email" className="sr-only">
+                  E-mail
+                </label>
                 <input
+                  id="newsletter-email"
                   type="email"
                   required
                   value={email}

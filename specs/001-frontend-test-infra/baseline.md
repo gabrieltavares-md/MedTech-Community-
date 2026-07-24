@@ -166,3 +166,57 @@ completo em `contracts/verification-commands.md`.
 | `npm run verify:all` | **49s** | < 10 min |
 
 **Checkpoint US1+US2+US3**: as três primeiras stories funcionam independentes.
+
+## US4 — Acessibilidade (T030-T035)
+
+**T030 (risco declarado)**: resolvido com `axe-core` chamado direto (sem adaptador — nenhum na
+lista aprovada de T004). Validado empiricamente com spike descartável. Detalhe em `research.md` R9.
+
+**T031 — canário estrutural (jsdom)**: `__tests__/canary/a11y.test.tsx` roda `axe.run()` contra
+`NewsletterCTA`, `color-contrast` desabilitado explicitamente (R5). **Achado**: o campo de e-mail
+não tinha `<label>` associado (só `placeholder`) — corrigido com `<label className="sr-only">`
+(zero mudança visual), porque sem isso T031/T033 não teriam nada real para proteger.
+
+**T032 — canário com contraste (Playwright), dois achados que mudaram o escopo**:
+
+1. **7 violações reais e pré-existentes de color-contrast** em `/ia` (fora do escopo desta
+   feature — FR-017): badge "Biblioteca de Recursos", chip "Todos" ativo, 3 labels do footer,
+   copyright do footer. Todas herdam `COLORS.indigo[600]` ou tokens com opacidade reduzida abaixo
+   do mínimo WCAG AA. Corrigir é decisão de design (novos valores de cor), do dono — Princípio II.
+2. **A Hero (`VerticalHero.tsx`) é estruturalmente não verificável pelo axe**: tem `<div>`s
+   decorativos de glow absolutamente posicionados sobre o texto (badge e `<h1>`). O axe não
+   consegue determinar a cor de fundo efetiva atrás de elemento sobreposto por outro — o resultado
+   para badge e h1 é sempre `incomplete`/`bgOverlap`, **nunca** `violation` nem `pass`,
+   independente da cor real. Não é um achado de "está limpo", é "não dá pra saber com esta
+   ferramenta". Confirmado sabotando `COLORS.indigo[600]` para um valor propositalmente sem
+   contraste (`contrastRatio` calculado manualmente ≈ 1.16) e observando que o axe continuou sem
+   reportar violação alguma ali.
+
+   Achado secundário durante a investigação: a Hero é renderizada pelo servidor com `opacity:0`
+   (estado inicial do Framer Motion, que só anima para visível no cliente) — um canário de a11y
+   que não espera essa transição escaneia conteúdo ainda invisível. Resolvido de forma geral
+   esperando `opacity:1` num elemento da região testada antes de rodar o axe.
+
+   **Escopo final do canário**: apenas a 3ª `<section>` de `main` (`NewsletterCTA`) — a única
+   região real da página hoje genuinamente limpa **e** testável pelo axe.
+
+**T033 — sabotagem estrutural**: remover só o `<label>` **não** bastou — o `placeholder` sozinho
+já satisfaz a computação de nome acessível do axe (regra `label` passa mesmo sem label real, por
+spec de accessible-name). Sabotagem ajustada para remover `<label>` **e** `placeholder` juntos;
+aí sim reprova (`label` violation), confirmando o canário. Revertido, `git diff` limpo.
+
+**T034 — sabotagem de contraste**: alvo trocado de `lib/tokens.ts` para `NewsletterCTA.tsx`
+diretamente, porque nenhum valor de `lib/tokens.ts` alcança a região testável (o único consumidor
+de tokens dentro de `/ia`, a Hero, não é verificável — achado de T032 acima). Reduzido o contraste
+do parágrafo de descrição (`#a3b8cc` → `#0d1120`, contraste calculado 1.04 contra o fundo do
+card). Confirmado: `npm run verify` (fast/jsdom) **passa** — R5 não cobre contraste — e
+`npm run test:e2e`/`verify:all` **reprova**, apontando exatamente o elemento sabotado com o
+contraste real medido (1.04, esperado 4.5:1). Revertido, `git diff` limpo, `verify:all` confirmado
+verde de novo.
+
+**T035**: regra operacional (mudança de cor/tipografia/layout exige `verify:all`) já existia em
+`quickstart.md` desde o plano. Adicionadas 3 entradas em "Problemas comuns" cobrindo as armadilhas
+reais descobertas nesta fase: `bgOverlap`, `placeholder` como nome acessível, e servidor obsoleto
+(ligado ao achado de US3 sobre `reuseExistingServer`).
+
+**Checkpoint US1+US2+US3+US4**: as quatro user stories funcionam independentes.
