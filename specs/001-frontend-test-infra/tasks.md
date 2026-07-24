@@ -46,10 +46,10 @@ Construir gate sobre base quebrada esconde qual defeito é novo e qual é preexi
 
 **⚠️ CRITICAL**: nenhuma user story começa antes desta fase terminar
 
-- [ ] T004 Instalar como devDependencies em `package.json`, em bloco único: `vitest`, `@vitejs/plugin-react`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, `@playwright/test`, `axe-core`, `@axe-core/playwright` — **exige aprovação do dono** (Restrições Técnicas da constituição); a lista é fechada, nada além entra sem novo pedido
-- [ ] T005 [P] Criar `__tests__/canary/.gitkeep` estabelecendo o diretório de unidade/componente
-- [ ] T006 [P] Criar `e2e/canary/.gitkeep` e `e2e/fixtures/.gitkeep` estabelecendo o diretório de navegador
-- [ ] T007 Adicionar o script `"typecheck": "tsc --noEmit"` em `package.json`
+- [X] T004 Instalar como devDependencies em `package.json`, em bloco único: `vitest`, `@vitejs/plugin-react`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, `@playwright/test`, `axe-core`, `@axe-core/playwright` — **exige aprovação do dono** (Restrições Técnicas da constituição); a lista é fechada, nada além entra sem novo pedido
+- [X] T005 [P] Criar `__tests__/canary/.gitkeep` estabelecendo o diretório de unidade/componente
+- [X] T006 [P] Criar `e2e/canary/.gitkeep` e `e2e/fixtures/.gitkeep` estabelecendo o diretório de navegador
+- [X] T007 Adicionar o script `"typecheck": "tsc --noEmit"` em `package.json`
 
 **Checkpoint**: dependências instaladas e estrutura criada — user stories podem começar
 
