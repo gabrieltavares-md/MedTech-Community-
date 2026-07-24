@@ -70,3 +70,36 @@ falsa-positiva causada pelo aninhamento (não é uma exceção ao Princípio I).
 | `npm run build` | `0` | ✅ PASS |
 
 Baseline limpo confirmado. Execução segue para T003 e Fase 2.
+
+## US1 — `npm run verify` (T008-T013)
+
+Script `verify` = `typecheck && lint && build`, abortando na primeira falha.
+
+**T009 — veredito binário confirmado**: `npm run verify` sai com `0` no repo limpo.
+
+**T010/T011/T012 — provas de detecção (3 de 3)**:
+
+| Prova | Sabotagem | Camada que pegou | Localização reportada |
+|---|---|---|---|
+| Tipo | `components/ui/Button.tsx`: `disabled = "false"` (string em vez de boolean) | `typecheck` | `components/ui/Button.tsx(36,3): error TS2322` |
+| Lint | `components/sections/CategoryFilter.tsx`: `useState` chamado dentro de `if` | `lint` | `./components/sections/CategoryFilter.tsx` linha 25, regra `react-hooks/rules-of-hooks` |
+| Build (fronteira server/client) | `app/(dark)/page.tsx` passando `onCanaryProbe={() => {}}` para o Client Component `Header` | `build` | `Error: Event handlers cannot be passed to Client Component props` — aponta `onCanaryProbe` |
+
+Todas as 3 sabotagens revertidas e confirmadas limpas (`git diff` vazio) após a prova.
+
+**Nota de timing (prova de build/fronteira)**: essa classe de erro só se manifesta durante a
+geração estática, não falha rápido — o worker do Next tentou 3x com timeout de 60s cada antes de
+declarar `Static page generation for / is still timing out after 3 attempts`. Ou seja, uma
+violação real de fronteira server/client pode levar **~3 minutos** para ser reportada em vez de
+falhar imediatamente — vale registrar como característica observada, não como o tempo típico do
+gate (a sabotagem foi revertida, não faz parte do estado estável medido abaixo).
+
+**T013 — tempo medido de `npm run verify` (repo limpo, pós-US1)**:
+
+| Execução | Tempo | Meta (SC-002) |
+|---|---|---|
+| `npm run verify` | **20s** | < 3 min |
+
+Bem dentro da meta.
+
+**Checkpoint US1**: completa. O repo passa a ter gate onde antes não tinha nenhum.

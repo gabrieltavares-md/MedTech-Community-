@@ -63,12 +63,12 @@ Construir gate sobre base quebrada esconde qual defeito é novo e qual é preexi
 **Independent Test**: introduzir um defeito de cada uma das 3 classes e confirmar que cada um é
 apontado com arquivo e linha, sem passo manual.
 
-- [ ] T008 [US1] Adicionar o script `"verify"` em `package.json` encadeando `typecheck` → `lint` → `build`, abortando na primeira falha (ordem do barato ao caro, conforme a constituição)
-- [ ] T009 [US1] Confirmar veredito binário em `package.json`: `npm run verify` sai com código `0` no repo limpo e diferente de `0` com defeito (FR-001)
-- [ ] T010 [P] [US1] Prova de detecção de tipo: introduzir erro de tipo temporário em `components/ui/Button.tsx`, confirmar que `verify` reprova apontando arquivo e linha, reverter
-- [ ] T011 [P] [US1] Prova de detecção de lint: introduzir violação de regra de hooks temporária em `components/sections/CategoryFilter.tsx`, confirmar reprovação, reverter
-- [ ] T012 [P] [US1] Prova de detecção de build: introduzir violação de fronteira server/client temporária em `app/(dark)/page.tsx` (ex.: passar função como prop para Client Component), confirmar reprovação, reverter
-- [ ] T013 [US1] Cronometrar `npm run verify` e registrar em `specs/001-frontend-test-infra/baseline.md` contra a meta de 3 min (SC-002) — **primeira medição real**, o número do spec era só meta
+- [X] T008 [US1] Adicionar o script `"verify"` em `package.json` encadeando `typecheck` → `lint` → `build`, abortando na primeira falha (ordem do barato ao caro, conforme a constituição)
+- [X] T009 [US1] Confirmar veredito binário em `package.json`: `npm run verify` sai com código `0` no repo limpo e diferente de `0` com defeito (FR-001)
+- [X] T010 [P] [US1] Prova de detecção de tipo: introduzir erro de tipo temporário em `components/ui/Button.tsx`, confirmar que `verify` reprova apontando arquivo e linha, reverter
+- [X] T011 [P] [US1] Prova de detecção de lint: introduzir violação de regra de hooks temporária em `components/sections/CategoryFilter.tsx`, confirmar reprovação, reverter
+- [X] T012 [P] [US1] Prova de detecção de build: introduzir violação de fronteira server/client temporária em `app/(dark)/page.tsx` (ex.: passar função como prop para Client Component), confirmar reprovação, reverter
+- [X] T013 [US1] Cronometrar `npm run verify` e registrar em `specs/001-frontend-test-infra/baseline.md` contra a meta de 3 min (SC-002) — **primeira medição real**, o número do spec era só meta
 
 **Checkpoint**: US1 completa. Já entrega valor sozinha — o repo passa a ter gate onde não tinha nenhum.
 
