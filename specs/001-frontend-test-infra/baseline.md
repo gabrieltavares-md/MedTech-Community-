@@ -103,3 +103,27 @@ gate (a sabotagem foi revertida, não faz parte do estado estável medido abaixo
 Bem dentro da meta.
 
 **Checkpoint US1**: completa. O repo passa a ter gate onde antes não tinha nenhum.
+
+## US2 — Vitest + RTL (T014-T022)
+
+`vitest.config.ts` (jsdom, `@vitejs/plugin-react`, alias `@/*`, exclui `e2e/**`) + `__tests__/setup.ts`
+(`@testing-library/jest-dom/vitest` + `cleanup()` em `afterEach` — necessário porque o projeto não
+usa `test.globals: true`, então o autolimpeza padrão do RTL não é acionada sem isso; descoberto ao
+rodar os 2 canários juntos: sem cleanup, o segundo teste via elementos duplicados do primeiro).
+
+**T021 — provas de sabotagem (2 de 2)**:
+
+| Canário | Sabotagem | Resultado |
+|---|---|---|
+| `unit.test.ts` | `toHaveLength(VERTICALS.length + 1)` | reprova: `expected [...] to have a length of 4 but got 3` |
+| `component.test.tsx` | `toHaveBeenCalledWith("ebooks")` em vez de `"cursos"` | reprova: diff mostra `"ebooks"` esperado vs `"cursos"` recebido |
+
+Ambas revertidas, `git diff` limpo confirmado.
+
+**T022 — prova de independência de implementação**: extraídas `getChipClassName` e `getChipStyle`
+de `CategoryFilter.tsx` (antes inline no JSX), variável `cat` renomeada para `category`. Canário
+de componente continuou verde sem alteração — prova que o teste verifica comportamento observável
+(texto do botão + callback), não estrutura interna (FR-012). Esse refactor **ficou** no código
+(não é sabotagem a reverter).
+
+**Checkpoint US1+US2**: independentes, etapa rápida completa.

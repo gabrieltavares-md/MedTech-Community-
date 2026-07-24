@@ -82,15 +82,15 @@ altere seja apontada.
 **Independent Test**: refatorar as entranhas de um componente preservando o comportamento (canário
 segue verde), depois alterar o comportamento (canário reprova).
 
-- [ ] T014 [US2] Criar `vitest.config.ts` na raiz com `@vitejs/plugin-react` e `environment: 'jsdom'`, **excluindo `e2e/`** da varredura (runner distinto)
-- [ ] T015 [US2] Criar `__tests__/setup.ts` registrando os matchers de `@testing-library/jest-dom`
-- [ ] T016 [US2] Referenciar `__tests__/setup.ts` via `test.setupFiles` em `vitest.config.ts`
-- [ ] T017 [P] [US2] Escrever canário de unidade em `__tests__/canary/unit.test.ts` cobrindo uma função pura de `lib/products.ts` ou `lib/verticals.ts`
-- [ ] T018 [P] [US2] Escrever canário de componente em `__tests__/canary/component.test.tsx` para `components/sections/CategoryFilter.tsx`, usando **apenas** queries acessíveis (`getByRole`, `getByLabelText`) e `user-event` (FR-012)
-- [ ] T019 [US2] Adicionar os scripts `"test": "vitest run"` e `"test:watch": "vitest"` em `package.json`
-- [ ] T020 [US2] Encaixar `test` no encadeamento de `verify` em `package.json`, entre `lint` e `build`
-- [ ] T021 [US2] Prova por sabotagem: quebrar cada canário de `__tests__/canary/` uma vez, confirmar que falha, reverter (FR-013)
-- [ ] T022 [US2] Prova de independência de implementação: refatorar internamente `components/sections/CategoryFilter.tsx` preservando o comportamento e confirmar que o canário **continua verde** — se quebrar, o teste está preso a detalhe interno e viola FR-012
+- [X] T014 [US2] Criar `vitest.config.ts` na raiz com `@vitejs/plugin-react` e `environment: 'jsdom'`, **excluindo `e2e/`** da varredura (runner distinto)
+- [X] T015 [US2] Criar `__tests__/setup.ts` registrando os matchers de `@testing-library/jest-dom`
+- [X] T016 [US2] Referenciar `__tests__/setup.ts` via `test.setupFiles` em `vitest.config.ts`
+- [X] T017 [P] [US2] Escrever canário de unidade em `__tests__/canary/unit.test.ts` cobrindo uma função pura de `lib/products.ts` ou `lib/verticals.ts`
+- [X] T018 [P] [US2] Escrever canário de componente em `__tests__/canary/component.test.tsx` para `components/sections/CategoryFilter.tsx`, usando **apenas** queries acessíveis (`getByRole`, `getByLabelText`) e `user-event` (FR-012)
+- [X] T019 [US2] Adicionar os scripts `"test": "vitest run"` e `"test:watch": "vitest"` em `package.json`
+- [X] T020 [US2] Encaixar `test` no encadeamento de `verify` em `package.json`, entre `lint` e `build`
+- [X] T021 [US2] Prova por sabotagem: quebrar cada canário de `__tests__/canary/` uma vez, confirmar que falha, reverter (FR-013)
+- [X] T022 [US2] Prova de independência de implementação: refatorar internamente `components/sections/CategoryFilter.tsx` preservando o comportamento e confirmar que o canário **continua verde** — se quebrar, o teste está preso a detalhe interno e viola FR-012
 
 **Checkpoint**: US1 e US2 funcionam independentes. A etapa rápida está completa.
 
