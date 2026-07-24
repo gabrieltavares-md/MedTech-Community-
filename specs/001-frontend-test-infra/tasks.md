@@ -31,9 +31,9 @@ Single project, raiz do repositório: `app/`, `components/`, `lib/` (existentes)
 
 **Purpose**: tornar o repositório executável e conhecer o ponto de partida
 
-- [ ] T001 Instalar as dependências já declaradas em `package.json` (`npm install`) — hoje `node_modules/` não existe e **nenhum** comando roda sem isso (R8 da research)
-- [ ] T002 Registrar o baseline em `specs/001-frontend-test-infra/baseline.md`: saída de `npx tsc --noEmit`, `npm run lint` e `npm run build` no repo **como está**, antes de qualquer mudança
-- [ ] T003 [P] Adicionar artefatos de execução ao `.gitignore`: `/test-results/`, `/playwright-report/`, `/blob-report/`, `/coverage/`
+- [X] T001 Instalar as dependências já declaradas em `package.json` (`npm install`) — hoje `node_modules/` não existe e **nenhum** comando roda sem isso (R8 da research)
+- [X] T002 Registrar o baseline em `specs/001-frontend-test-infra/baseline.md`: saída de `npx tsc --noEmit`, `npm run lint` e `npm run build` no repo **como está**, antes de qualquer mudança — ⚠️ **baseline vermelho encontrado** (lint falha por conflito de plugin ESLint devido ao worktree aninhado dentro do repo principal); execução PARADA aguardando decisão do dono
+- [X] T003 [P] Adicionar artefatos de execução ao `.gitignore`: `/test-results/`, `/playwright-report/`, `/blob-report/`, `/coverage/`
 
 **⚠️ Gate de decisão em T002**: se o baseline já estiver vermelho, **parar e escalar ao dono**.
 Construir gate sobre base quebrada esconde qual defeito é novo e qual é preexistente.

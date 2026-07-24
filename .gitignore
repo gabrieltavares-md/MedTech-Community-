@@ -14,6 +14,12 @@ out/
 tsconfig.tsbuildinfo
 next-env.d.ts
 
+# test execution artifacts
+/test-results/
+/playwright-report/
+/blob-report/
+/coverage/
+
 # system
 .DS_Store
 
