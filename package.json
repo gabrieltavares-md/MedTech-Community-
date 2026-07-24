@@ -11,6 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "verify": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "test:e2e": "playwright test",
+    "verify:all": "npm run verify && npm run test:e2e",
     "audit:check": "npm audit --audit-level=high"
   },
   "dependencies": {

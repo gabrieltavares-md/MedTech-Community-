@@ -103,13 +103,13 @@ segue verde), depois alterar o comportamento (canário reprova).
 
 **Independent Test**: percorrer uma jornada real de ponta a ponta; quebrar um link e confirmar reprovação.
 
-- [ ] T023 [US3] Criar `playwright.config.ts` na raiz com `webServer` executando o **build de produção** (`npm run build && npm run start`), `baseURL` local e modo headless — conforme a recomendação da doc do Next (R3), sem os dois terminais manuais
-- [ ] T024 [US3] Escrever canário de jornada em `e2e/canary/journey.spec.ts` navegando de `app/(dark)/ia/page.tsx` até um capítulo `[slug]` de uma trilha, confirmando o conteúdo de cada página
-- [ ] T025 [US3] Adicionar o script `"test:e2e": "playwright test"` em `package.json`
-- [ ] T026 [US3] Adicionar o script `"verify:all"` encadeando `verify` → `test:e2e` em `package.json`
-- [ ] T027 [US3] Prova por sabotagem: quebrar temporariamente um link da jornada em `components/sections/VerticalProductGrid.tsx`, confirmar reprovação, reverter
-- [ ] T028 [US3] Confirmar em `specs/001-frontend-test-infra/contracts/verification-commands.md` que a rota `[slug]` (Server Component `async`) é de fato coberta por T024 — fecha a lacuna estrutural declarada em R2
-- [ ] T029 [US3] Cronometrar `npm run verify:all` e registrar em `specs/001-frontend-test-infra/baseline.md` contra a meta de 10 min (SC-002)
+- [X] T023 [US3] Criar `playwright.config.ts` na raiz com `webServer` executando o **build de produção** (`npm run build && npm run start`), `baseURL` local e modo headless — conforme a recomendação da doc do Next (R3), sem os dois terminais manuais
+- [X] T024 [US3] Escrever canário de jornada em `e2e/canary/journey.spec.ts` navegando de `app/(dark)/ia/page.tsx` até um capítulo `[slug]` de uma trilha, confirmando o conteúdo de cada página
+- [X] T025 [US3] Adicionar o script `"test:e2e": "playwright test"` em `package.json`
+- [X] T026 [US3] Adicionar o script `"verify:all"` encadeando `verify` → `test:e2e` em `package.json`
+- [X] T027 [US3] Prova por sabotagem: quebrar temporariamente um link da jornada em `components/sections/VerticalProductGrid.tsx`, confirmar reprovação, reverter
+- [X] T028 [US3] Confirmar em `specs/001-frontend-test-infra/contracts/verification-commands.md` que a rota `[slug]` (Server Component `async`) é de fato coberta por T024 — fecha a lacuna estrutural declarada em R2 — ⚠️ achado: nenhuma rota do repo é hoje `async`; ver nota em `contracts/verification-commands.md`
+- [X] T029 [US3] Cronometrar `npm run verify:all` e registrar em `specs/001-frontend-test-infra/baseline.md` contra a meta de 10 min (SC-002)
 
 **Checkpoint**: as três primeiras stories funcionam independentes.
 

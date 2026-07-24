@@ -45,6 +45,26 @@ Quem reporta verificação precisa declarar estes limites explicitamente (FR-009
 **Regra operacional decorrente**: mudança que toque **cor, tipografia ou layout** exige
 `verify:all` antes de publicar. `verify` sozinho é cego para contraste.
 
+## T028 — Confirmação da cobertura de `[slug]` (e achado sobre a premissa de R2)
+
+O canário de jornada (`e2e/canary/journey.spec.ts`, T024) navega de `/ia` até
+`/ia/fundamentos-ia/[slug]`, a rota dinâmica de capítulo, e afirma o `<h1>` do capítulo
+renderizado — confirmando que a rota `[slug]` **é** de fato exercida pela camada de navegador.
+
+**Achado (Princípio II — Never-Invent)**: ao checar todos os `page.tsx` de `app/` para escrever
+este canário, **nenhuma rota do repositório hoje é um Server Component `async`** — inclusive
+`app/(dark)/ia/fundamentos-ia/[slug]/page.tsx`, cujo `ChapterPage` é uma função síncrona que lê
+`FUNDAMENTOS_IA` de um módulo estático em `content/`, sem `await`. A limitação declarada em R2
+("Vitest não suporta Server Components `async`") é uma limitação real e documentada do Next.js em
+geral, mas **não se manifesta em nenhuma rota concreta deste repositório na data desta feature**.
+
+Isso não invalida a decisão de arquitetura (US3/Playwright continua sendo a camada certa para
+jornadas reais de navegação, que é o valor central desta story), mas a razão específica dada em
+R2 para essa rota — "só o navegador cobre, porque é `async`" — não é factual para o estado atual
+do código. Se no futuro alguma rota `[slug]` passar a buscar dado de forma assíncrona (ex.: CMS,
+banco), a lacuna estrutural de R2 passa a valer de fato; até lá, é uma lacuna **potencial**, não
+uma lacuna **confirmada**.
+
 ## Uso pelo `frontend-tester`
 
 O agente de teste do pipeline multiagêntico preenche a tabela de gates do seu `03-test.md`

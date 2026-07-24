@@ -127,3 +127,42 @@ de componente continuou verde sem alteração — prova que o teste verifica com
 (não é sabotagem a reverter).
 
 **Checkpoint US1+US2**: independentes, etapa rápida completa.
+
+## US3 — Playwright E2E (T023-T029)
+
+`playwright.config.ts`: `webServer` roda `npm run build && npm run start -- -p 3100` numa
+**porta dedicada (3100, não 3000)**, `reuseExistingServer: false` sempre.
+
+**⚠️ Achado de integridade de gate (durante T027)**: a primeira tentativa de sabotagem passou
+mesmo com o link quebrado — investigando, um processo alheio ao projeto ("Code Helper") estava
+escutando em `localhost:3000` nesta máquina, e o `next start` de uma execução anterior também
+não tinha sido encerrado. Com `reuseExistingServer` (então `!process.env.CI`, ou seja `true`
+localmente) e porta padrão 3000, o Playwright podia reaproveitar silenciosamente um servidor
+**errado ou obsoleto** em vez de testar o build recém-gerado — um gate falso-verde real, não
+hipotético (o risco que R7/FR-013 previa em abstrato). Corrigido movendo para porta 3100 dedicada
+e `reuseExistingServer: false` incondicional — cada execução de `test:e2e`/`verify:all` builda e
+sobe um servidor próprio, sempre.
+
+**T024 — canário de jornada**: `/ia` → clica no card do ebook "Fundamentos da IA Generativa"
+(`a[href="/ia/fundamentos-ia"]`) → confirma `<h1>` do ebook → clica no primeiro capítulo
+disponível (lido de `FUNDAMENTOS_IA`, não hardcoded) → confirma `<h1>` do capítulo. Roda contra
+o build de produção real.
+
+**T027 — prova por sabotagem**: link do card quebrado (`href="#canary-broken-link"`) em
+`VerticalProductGrid.tsx`. Após corrigir o achado acima, a sabotagem **é** pega: `Test timeout of
+30000ms exceeded` esperando o locator do link quebrado. Revertido, `git diff` limpo, canário
+verde de novo confirmado.
+
+**T028 — achado sobre R2**: nenhuma rota do repositório é hoje um Server Component `async`
+(checado em todos os `page.tsx` de `app/`), incluindo a própria rota `[slug]` usada no canário.
+A lacuna estrutural de R2 é real *em tese* (limitação documentada do Next/Vitest), mas não está
+manifestada em nenhum código atual deste repo — é lacuna **potencial**, não confirmada. Detalhe
+completo em `contracts/verification-commands.md`.
+
+**T029 — tempo medido de `npm run verify:all`**:
+
+| Execução | Tempo | Meta (SC-002) |
+|---|---|---|
+| `npm run verify:all` | **49s** | < 10 min |
+
+**Checkpoint US1+US2+US3**: as três primeiras stories funcionam independentes.
