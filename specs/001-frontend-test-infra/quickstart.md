@@ -20,10 +20,12 @@ Obrigatório. `node_modules/` não vem versionado e **nenhum** comando de verifi
 ## 2. Instalar os navegadores (só para a etapa completa)
 
 ```bash
-npx playwright install
+npx playwright install chromium
 ```
 
 Só necessário para `test:e2e` / `verify:all`. A etapa rápida não precisa de navegador.
+`playwright.config.ts` só configura o projeto `chromium` — `npx playwright install` sem
+argumento baixaria Firefox e WebKit também (~176 MB), sem uso nesta suíte.
 
 ## 3. Rodar a verificação
 

@@ -136,11 +136,11 @@ apontado na camada de navegador.
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T036 Criar `.github/workflows/verify.yml` executando `npm run verify` a cada pull request, com o resultado condicionando a mesclagem (FR-018 / decisão Q2-C)
-- [ ] T037 Validar o workflow em `.github/workflows/verify.yml`: abrir um PR com defeito deliberado (reprova) e um PR limpo (aprova)
-- [ ] T038 [P] Validar `specs/001-frontend-test-infra/quickstart.md` num clone limpo, cronometrando do zero ao veredito (SC-007, meta 15 min)
-- [ ] T039 [P] Atualizar `.claude/frontend-mas-SPEC.md` §9.1 e §9.3 para apontar os comandos que passaram a existir de fato, substituindo a infraestrutura hipotética
-- [ ] T040 Preencher a tabela final SC-001…SC-007 com resultado medido em `specs/001-frontend-test-infra/baseline.md` — cada critério marcado como atingido ou não, com o número real
+- [X] T036 Criar `.github/workflows/verify.yml` executando `npm run verify` a cada pull request, com o resultado condicionando a mesclagem (FR-018 / decisão Q2-C) — ⚠️ ver nota abaixo: o arquivo roda o gate; **condicionar a mesclagem de fato é um branch protection rule no GitHub, configuração fora do repositório, não feita aqui**
+- [ ] T037 Validar o workflow em `.github/workflows/verify.yml`: abrir um PR com defeito deliberado (reprova) e um PR limpo (aprova) — **pausado a pedido do dono**: abrir PR é ação visível no GitHub, não feita sem pedido explícito
+- [X] T038 [P] Validar `specs/001-frontend-test-infra/quickstart.md` num clone limpo, cronometrando do zero ao veredito (SC-007, meta 15 min) — **50s medidos**, bem dentro da meta; achado: `npx playwright install` sem argumento baixa Firefox+WebKit (~176MB) não usados — corrigido para `npx playwright install chromium`
+- [X] T039 [P] Atualizar `.claude/frontend-mas-SPEC.md` §9.1 e §9.3 para apontar os comandos que passaram a existir de fato, substituindo a infraestrutura hipotética
+- [X] T040 Preencher a tabela final SC-001…SC-007 com resultado medido em `specs/001-frontend-test-infra/baseline.md` — cada critério marcado como atingido ou não, com o número real
 
 ---
 

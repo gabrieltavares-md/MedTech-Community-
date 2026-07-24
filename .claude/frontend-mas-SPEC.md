@@ -574,32 +574,69 @@ Mesma legenda de `Enf.` da §7.0. Aqui `Disp.` é ✅ salvo indicação — TS 5
 
 Pré-requisitos para o `frontend-tester` existir de verdade. Sem eles, o pipeline degrada para 3 agentes + verificação estática.
 
-### 9.1 Dependências a instalar (D1)
+### 9.1 Dependências instaladas (D1) — ✅ feito, feature `001-frontend-test-infra`
 
-**RI-01 — Unit/component testing.** Exatamente o que a doc do Next 14.2 prescreve para Vitest:
+RI-01/02/03 abaixo **já não são mais requisitos hipotéticos**: as 9 dependências foram instaladas
+e verificadas na feature `001-frontend-test-infra` (ver `specs/001-frontend-test-infra/`). O que
+segue é o estado real, substituindo a infraestrutura hipotética que existia antes desta seção.
+
+**RI-01 — Unit/component testing.** Instalado exatamente o que a doc do Next 14.2 prescreve, mais
+as duas adições justificadas abaixo:
 
 ```bash
-npm install -D vitest @vitejs/plugin-react jsdom @testing-library/react
+npm install -D vitest @vitejs/plugin-react jsdom @testing-library/react \
+  @testing-library/jest-dom @testing-library/user-event
 ```
 
-`vitest.config.ts` na raiz, conforme a doc:
+`vitest.config.ts` real na raiz (com alias `@/*` e exclusão de `e2e/`, que o exemplo mínimo da
+doc não cobre):
 
 ```ts
-import { defineConfig } from 'vitest/config'
-import react from '@vitejs/plugin-react'
+import path from "node:path";
+import { defineConfig, configDefaults } from "vitest/config";
+import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
-  test: { environment: 'jsdom' },
-})
+  resolve: { alias: { "@": path.resolve(__dirname, "./") } },
+  test: {
+    environment: "jsdom",
+    setupFiles: ["./__tests__/setup.ts"],
+    exclude: [...configDefaults.exclude, "e2e/**"],
+  },
+});
 ```
 
-Adições **além** da lista oficial, justificadas — marcar como decisão do dono:
-`@testing-library/jest-dom` (matchers como `toBeInTheDocument`) e `@testing-library/user-event` (interação realista, exigida por RQ-R-54).
+`@testing-library/jest-dom` (matchers como `toBeInTheDocument`) e `@testing-library/user-event`
+(interação realista, exigida por RQ-R-54) — confirmadas necessárias na prática, não só teóricas.
 
-**RI-02 — E2E.** `@playwright/test` — necessário para async Server Components (§9.2), fluxos reais e verificação de layout shift (RQ-R-67).
+**RI-02 — E2E.** `@playwright/test` instalado. `playwright.config.ts` roda `webServer` contra o
+**build de produção** (`npm run build && npm run start -- -p 3100`), numa **porta dedicada (3100)**
+com `reuseExistingServer: false` incondicional — achado real da feature 001: com a porta 3000
+padrão e `reuseExistingServer` condicional a `CI`, um servidor obsoleto de uma execução anterior
+(ou até um processo alheio ao projeto na mesma porta) pode mascarar silenciosamente uma sabotagem
+— gate falso-verde de verdade, não hipotético. Se o `frontend-tester` gerar seu próprio
+`playwright.config.ts`, replicar essa decisão.
 
-**RI-03 — Acessibilidade.** `axe-core` + `@axe-core/playwright` (E2E) e/ou `vitest-axe` (unit). Sem isso, `DESIGN.md` §Accessibility não tem gate.
+**RI-03 — Acessibilidade.** `axe-core` + `@axe-core/playwright` (E2E). **Sem adaptador para
+Vitest** — nem `vitest-axe`, nem `jest-axe`: nenhum entrou na lista aprovada de dependências, e
+`axe-core` chamado direto (`import axe from "axe-core"; await axe.run(container)`) funciona sem
+adaptador contra o DOM renderizado por `@testing-library/react` em jsdom. Ver
+`specs/001-frontend-test-infra/research.md` R9 para a validação empírica.
+
+**Achados de a11y que o `frontend-tester` precisa saber, não hipóteses**:
+- `color-contrast` não funciona em jsdom (retorna `incomplete`, nunca `violation`/`pass`) —
+  precisa estar **explicitamente desabilitado** no `axe.run()` de unit/component, com comentário.
+  Cobertura de contraste é só via `@axe-core/playwright` (navegador real).
+- Elemento com `<div>` decorativo absolutamente posicionado **sobre** o texto (glow, overlay)
+  também retorna `incomplete`/`bgOverlap` no axe **em qualquer camada**, navegador incluso —
+  independente da cor real. Não é "limpo", é "não verificável por esta ferramenta".
+- `placeholder` sozinho **satisfaz** a regra `label` do axe (é fonte válida de nome acessível pelo
+  algoritmo de accessible-name) — testar "campo sem rótulo" exige remover `placeholder` também,
+  não só `<label>`.
+- Conteúdo montado com Framer Motion `initial="hidden"` (`opacity:0`) no servidor só fica visível
+  após a animação no cliente — um scan de axe/Playwright antes disso escaneia conteúdo invisível
+  em silêncio. Esperar `opacity:1` num elemento da região antes de escanear.
 
 **RI-04 — Endurecer o `tsconfig.json`** (opcional, decisão do dono): ligar `noUncheckedIndexedAccess` e `exactOptionalPropertyTypes`. Ganho real de segurança; custo de correções no código existente. **Se ligado, é onda própria** — não misturar com feature.
 
@@ -613,23 +650,34 @@ A doc do Next 14 é explícita: *"Since `async` Server Components are new to the
 
 **Consequência normativa:** o `frontend-tester` **não** tenta testar Server Component `async` em unit test. Cobre por E2E, ou marca o `CA-n` como coberto-por-E2E. Tentar e falhar, ou pular em silêncio, viola RF-T-08.
 
-### 9.3 Gates do `frontend-tester`
+### 9.3 Gates do `frontend-tester` — ✅ comandos reais, feature `001-frontend-test-infra`
 
 Ordem de execução — do mais barato ao mais caro. Falha em gate bloqueante interrompe e devolve ao coder.
+A superfície de comandos abaixo é o contrato real: `specs/001-frontend-test-infra/contracts/verification-commands.md`.
 
 | # | Gate | Comando | Bloqueante | Cobre |
 |---|---|---|---|---|
-| G1 | Tipos | `npx tsc --noEmit` | Sim | toda coluna `T` |
+| G1 | Tipos | `npm run typecheck` | Sim | toda coluna `T` |
 | G2 | Lint | `npm run lint` | Sim | toda coluna `L` |
-| G3 | Unit/componente | `npx vitest run` | Sim | toda coluna `U` |
+| G3 | Unit/componente + a11y estrutural | `npm run test` | Sim | coluna `U`, parte de `A` (estrutura — sem contraste, ver RI-03) |
 | G4 | Build | `npm run build` | Sim | toda coluna `B` (fronteira RSC, serialização) |
-| G5 | E2E | `npx playwright test` | Sim, se houver `CA` que só E2E cobre | coluna `E` |
-| G6 | A11y | axe (dentro de G3 ou G5) | Sim | coluna `A` |
-| G7 | Auditoria | `npm run audit:check` | Só se houve mudança de dependência | supply chain |
+| G5 | E2E + a11y com contraste | `npm run test:e2e` | Sob demanda (etapa completa, não roda em PR — decisão Q2-C) | coluna `E`, resto de `A` (contraste) |
+| G6 | Auditoria | `npm run audit:check` | Só se houve mudança de dependência | supply chain |
 
-**RI-07 — Scripts a adicionar ao `package.json`:** `typecheck` (`tsc --noEmit`), `test` (`vitest run`), `test:watch`, `test:e2e`, e um `verify` que encadeia G1→G4.
+`npm run verify` encadeia G1→G4 (etapa rápida, automática por PR via `.github/workflows/verify.yml`).
+`npm run verify:all` encadeia `verify` → G5 (etapa completa, sob demanda). **G5 não bloqueia PR** —
+decisão Q2-C já tomada: contraste e jornadas de navegador ficam fora do gate automático por custo.
+Consequência direta para o `frontend-tester`: **mudança que toca cor, tipografia ou layout exige
+rodar `verify:all` explicitamente** antes de reportar G6 no `03-test.md` — `verify` sozinho é cego
+para contraste (ver achados de a11y em §9.1).
 
-**RI-08 — CI (opcional, recomendado):** workflow do GitHub rodando `verify` em PR. O workspace trata CI verde como gate, não sugestão — mas hoje não há CI nenhum, então isso é adição, não conformidade.
+**RI-07 — Scripts, já existem em `package.json`:** `typecheck`, `test`, `test:watch` (uso humano
+apenas — não termina, agente não invoca), `test:e2e`, `verify`, `verify:all`.
+
+**RI-08 — CI, já existe.** `.github/workflows/verify.yml` roda `npm run verify` a cada PR. **Nota
+de escopo**: o workflow existe e roda o gate; **condicionar a mesclagem de fato** (branch
+protection exigindo o check) é configuração do repositório no GitHub, fora deste arquivo — não
+foi feita ainda, é passo separado do dono.
 
 ---
 

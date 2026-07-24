@@ -220,3 +220,37 @@ reais descobertas nesta fase: `bgOverlap`, `placeholder` como nome acessível, e
 (ligado ao achado de US3 sobre `reuseExistingServer`).
 
 **Checkpoint US1+US2+US3+US4**: as quatro user stories funcionam independentes.
+
+## Polish (T036-T040)
+
+**T036**: `.github/workflows/verify.yml` criado, roda `npm run verify` em todo PR. **Escopo**: o
+arquivo existe e roda o gate; condicionar a mesclagem de fato (branch protection) é configuração
+do repositório no GitHub, fora deste arquivo — não feita, é passo separado do dono.
+
+**T037**: **pausada a pedido do dono** — abrir PR é ação visível no GitHub, não feita sem pedido
+explícito. Workflow não validado com PR real nesta sessão.
+
+**T038**: clone limpo local (fora da árvore do worktree, sem o problema de aninhamento do ESLint
+do T002), cronometrado do zero: `npm install` → `npx playwright install` → `npm run verify:all`.
+**50s** no total. Achado: `npx playwright install` sem argumento baixa Firefox e WebKit também
+(~176MB não usados — `playwright.config.ts` só declara o projeto `chromium`); corrigido em
+`quickstart.md` para `npx playwright install chromium`.
+
+**T039**: `.claude/frontend-mas-SPEC.md` §9.1 e §9.3 atualizados — infraestrutura hipotética
+substituída pelos comandos, scripts e achados reais desta feature.
+
+## Tabela final — Success Criteria (T040)
+
+| Critério | Meta | Medido | Status |
+|---|---|---|---|
+| **SC-001** — 5/5 classes de defeito detectadas (tipo, composição, montagem, comportamento, a11y) | 5 de 5 | 5 de 5 — T010 (tipo), T011 (lint/hooks), T012 (build/fronteira), T021 (unit+componente), T033+T034 (a11y estrutural+contraste) | ✅ Atingido |
+| **SC-002** — etapa rápida / completa | < 3 min / < 10 min | `verify`: **20s** (T013) · `verify:all`: **49s** (T029) | ✅ Atingido, com folga larga |
+| **SC-003** — zero passos manuais | 0 | `verify`/`verify:all` são comandos únicos não interativos (R4) | ✅ Atingido |
+| **SC-004** — 100% das falhas com arquivo:linha + reprodução mínima | 100% | Confirmado em toda prova de sabotagem (T010-T012, T021, T027, T033-T034) | ✅ Atingido |
+| **SC-005** — 100% das camadas com canário que falha se desativado | 100% | 6 canários (tipo/lint via T010-T012 nos alvos reais, unit, componente, jornada e2e, a11y estrutural, a11y contraste), todos sabotados e revertidos | ✅ Atingido |
+| **SC-006** — 100% dos SKIP com motivo declarado | 100% | `color-contrast` desabilitado com comentário (T031); 7 violações pré-existentes declaradas, não corrigidas (FR-017); lacuna da Hero (bgOverlap) declarada; lacuna de Server Component `async` declarada (T028, hoje sem rota real que a manifeste) | ✅ Atingido |
+| **SC-007** — clone limpo → veredito completo | < 15 min | **50s** (T038) | ✅ Atingido, com folga larga |
+
+**Todas as 7 metas de sucesso atingidas.** As metas de tempo (SC-002, SC-007) foram batidas com
+folga muito maior que o previsto no spec — números reais, primeira medição, conforme a nota de
+honestidade de R7 (não havia histórico para calibrar antes).
