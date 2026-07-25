@@ -1,7 +1,10 @@
 # SPEC — Sistema Multiagêntico de Frontend (frontend-MAS)
 
 **Projeto:** medtech-community
-**Status:** PROPOSTA — aguarda aprovação do dono antes de qualquer execução
+**Status:** PROPOSTA — aguarda aprovação do dono antes de qualquer execução dos 4 agentes.
+**Pré-requisito O2 (§12) já executado**: a feature `001-frontend-test-infra` entregou a
+infraestrutura de verificação (ver §9) — os 4 agentes do pipeline em si (planner/coder/tester/
+reviewer) continuam não construídos.
 **Versão:** 1.0 · 2026-07-24
 **Autor:** sessão Claude Code (worktree `add-react-ts-coder-agent`)
 
@@ -24,10 +27,10 @@ Hoje existe **um único agente** (`react-ts-coder`) que implementa e explicitame
 Três lacunas concretas:
 
 1. **Não há etapa de planejamento.** O coder recebe linguagem natural e decide sozinho decomposição de componentes, onde mora o estado e a fronteira server/client — decisões arquiteturais tomadas dentro da mesma janela que escreve o código, sem revisão.
-2. **Não há verificação.** O repo não tem runner de teste, nem script de `tsc`, nem gate de acessibilidade (ver §2). O agente de teste referenciado é uma promessa vazia.
+2. ~~**Não há verificação.** O repo não tem runner de teste, nem script de `tsc`, nem gate de acessibilidade.~~ **Resolvido** pela feature `001-frontend-test-infra` (onda O2 do §12): o repo agora tem `typecheck`, `test` (Vitest+RTL+a11y estrutural), `test:e2e` (Playwright+a11y com contraste), `verify`/`verify:all` e CI (§9). O que **ainda não existe** é o agente `frontend-tester` em si (`.claude/agents/frontend-tester.md`) que consome essa infraestrutura — essa parte da lacuna permanece, ver O4 no §12.
 3. **A pesquisa não está ligada ao agente.** `.claude/research/react-features.md` e `typescript-features.md` foram produzidos como grounding, mas `react-ts-coder.md` não os menciona nem os carrega — logo, não têm efeito sobre o código gerado.
 
-Este SPEC fecha as três.
+Este SPEC fecha as três — a #2 teve seu pré-requisito de infraestrutura fechado antes das outras (fora de ordem, por decisão do dono), o agente que a consome ainda é trabalho futuro.
 
 ---
 
@@ -572,7 +575,10 @@ Mesma legenda de `Enf.` da §7.0. Aqui `Disp.` é ✅ salvo indicação — TS 5
 
 ## 9. Requisitos de infraestrutura
 
-Pré-requisitos para o `frontend-tester` existir de verdade. Sem eles, o pipeline degrada para 3 agentes + verificação estática.
+Pré-requisitos para o `frontend-tester` existir de verdade. **Já não são mais hipotéticos**:
+executados pela feature `001-frontend-test-infra` (onda O2 do §12, `specs/001-frontend-test-infra/`).
+Sem o agente em si (O4), o pipeline segue degradado para 3 agentes — mas a infraestrutura que ele
+vai consumir já está pronta e verde.
 
 ### 9.1 Dependências instaladas (D1) — ✅ feito, feature `001-frontend-test-infra`
 
@@ -712,16 +718,19 @@ O frontend-MAS está pronto quando:
 
 Cada onda é branch + PR, com pausa e handoff ao dono ao final. Nenhuma onda começa antes da anterior estar aprovada.
 
-| Onda | Entrega | Depende de | Gate de saída |
-|---|---|---|---|
-| **O0** | Aprovação deste SPEC + decisões D1–D6 | — | Dono responde as 6 decisões |
-| **O1** | RI-06: pesquisa `nextjs-app-router-features.md`; RI-05: probe de APIs. Atualizar §7.18 e resolver os 🔎 | O0 | §7.18 deixa de ser provisória |
-| **O2** | `npm install` (§2.3); baseline: rodar G1/G2/G4 no repo como está e registrar o resultado. Depois RI-01, RI-02, RI-03, RI-07 + um teste-canário por camada (unit, E2E, a11y) | O0 (D1) | G1–G6 rodam verdes num componente existente |
-| **O3** | Refatorar `react-ts-coder.md` (RF-C-01…09) | O1, O2 | Coder recusa plano inválido; carrega grounding |
-| **O4** | Criar `frontend-planner` e `frontend-tester` | O2, O3 | Contratos §5.2 e §5.4 respeitados |
-| **O5** | Criar `frontend-reviewer` | O4 | Contrato §5.5 respeitado |
-| **O6** | Run piloto (D6) + teste dos 3 defeitos injetados (CA-S-05) | O5 | CA-S-01…CA-S-07 |
-| **O7** | Opcional: RI-04 (endurecer tsconfig) e RI-08 (CI) | O6 | `verify` verde |
+| Onda | Entrega | Depende de | Gate de saída | Status |
+|---|---|---|---|---|
+| **O0** | Aprovação deste SPEC + decisões D1–D6 | — | Dono responde as 6 decisões | — |
+| **O1** | RI-06: pesquisa `nextjs-app-router-features.md`; RI-05: probe de APIs. Atualizar §7.18 e resolver os 🔎 | O0 | §7.18 deixa de ser provisória | Pendente |
+| **O2** | `npm install` (§2.3); baseline: rodar G1/G2/G4 no repo como está e registrar o resultado. Depois RI-01, RI-02, RI-03, RI-07 + um teste-canário por camada (unit, E2E, a11y) | O0 (D1) | G1–G6 rodam verdes num componente existente | ✅ **Feito** — feature `001-frontend-test-infra`, executada fora de ordem por decisão do dono (antes de O1/O3-O6) |
+| **O3** | Refatorar `react-ts-coder.md` (RF-C-01…09) | O1, O2 | Coder recusa plano inválido; carrega grounding | Pendente |
+| **O4** | Criar `frontend-planner` e `frontend-tester` | O2, O3 | Contratos §5.2 e §5.4 respeitados | Pendente |
+| **O5** | Criar `frontend-reviewer` | O4 | Contrato §5.5 respeitado | Pendente |
+| **O6** | Run piloto (D6) + teste dos 3 defeitos injetados (CA-S-05) | O5 | CA-S-01…CA-S-07 | Pendente |
+| **O7** | Opcional: RI-04 (endurecer tsconfig) e RI-08 (CI) | O6 | `verify` verde | RI-08 (CI) ✅ **feito** junto com O2; RI-04 (tsconfig) segue pendente/opcional |
+
+**Pendências detalhadas** (o que falta em O1, O3-O6, RI-04, mais os achados técnicos da execução
+de O2): `.claude/agent-memory/pendencias-frontend-test-infra.md`.
 
 **Caminho crítico:** O1 é pré-requisito real, não formalidade. Construir o coder antes de ter grounding de App Router significa codificar as suposições da §7.18 no prompt do agente — exatamente o erro que este SPEC existe para evitar.
 
