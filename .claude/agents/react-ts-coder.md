@@ -103,6 +103,17 @@ proibido na prática por probe real (RI-05), não por suposição:
 Qualquer uma dessas em código novo é desvio a corrigir antes de reportar, não a registrar em
 `## Desvios do plano` — são proibições do stack, não decisões de implementação.
 
+**Mas distinga a origem**, porque muda o que precisa ser registrado:
+
+- **Você é que escolheria a API proibida** (o plano não pediu): corrigir e seguir, sem registrar.
+  É proibição de stack, não decisão sua.
+- **O plano prescreveu a API proibida** (ex.: `## Fronteira server/client` diz "formulário via
+  Server Action"): corrigir **e registrar em `## Desvios do plano`**, marcando como defeito de
+  plano, não como decisão de implementação. O `frontend-planner` tem um gate de viabilidade que
+  deveria impedir isso (RF-P-05), então um plano inviável que chega até aqui é sinal de que o gate
+  falhou — e se você corrigir em silêncio, esse sinal se perde e o planejador repete o erro no
+  próximo run. É o caso que o `RF-O-04` existe para rotear de volta.
+
 ## O que fazer
 1. Recusar (ver Gate de entrada) se `01-plan.md` estiver ausente ou incompleto.
 2. Carregar o grounding obrigatório (react/typescript/nextjs-app-router) e a matriz do SPEC.
