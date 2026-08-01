@@ -55,3 +55,11 @@ Tailwind with `darkMode: "class"`; design tokens (colors, radii, font vars) are 
 ## Known placeholders
 
 `lib/products.ts` has at least one product with a placeholder CTA link (`SAVA_URL_PLACEHOLDER`) — check for `PLACEHOLDER` values before assuming a `ctaHref` is production-ready.
+
+## Known defects (do not treat as conventions)
+
+`app/layout.tsx` and `app/(dark)/layout.tsx` **both** render their own `<html>`/`<body>`. In the App Router only the outermost root layout should — this works today only because every route resolves through `(dark)` (there is no `app/page.tsx`). Do not copy this pattern into new layouts, and check layout nesting before adding any route outside `(dark)`. Tracked as T4 in `docs/pendencias.md`.
+
+## Project documentation
+
+`docs/` holds the engineering record: `decisoes/` (ADRs — architectural decisions, immutable), `specs/` (design docs written before building), `ciclos/` (dated work blocks), `auditorias/` (point-in-time system diagnostics), plus `pendencias.md`, `roadmap.md` and `diario.md`. Start at `docs/README.md`. When a decision with lasting consequences is made, record it as an ADR rather than leaving it in a commit message.
