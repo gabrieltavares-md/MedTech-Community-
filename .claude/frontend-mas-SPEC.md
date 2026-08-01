@@ -421,6 +421,7 @@ Um requisito marcado só com `R` é, por definição, invisível ao CI: é exata
 | RQ-R-63 | ✅ | Error Boundary só existe como **componente de classe** (`static getDerivedStateFromError` + `componentDidCatch`). Não há Hook equivalente | T,R | teste que lança erro no filho e verifica fallback | — |
 | RQ-R-64 | ✅ | Alternativa oficialmente recomendada para base 100% funcional: lib `react-error-boundary` (nova dependência → **exige aprovação do dono**) | R | — | **Sim** — dependência nova não entra silenciosamente |
 | RQ-R-65 | ✅ | No App Router, `error.tsx` / `global-error.tsx` são o mecanismo idiomático de fallback por rota — preferir a boundary manual quando a granularidade for de rota | B,E | E2E forçando erro | **Sim** |
+| RQ-R-65a | ✅ | `error.tsx` **precisa ser Client Component** — `'use client'` obrigatório. Confirmado pelo próprio exemplo oficial: `'use client' // Error components must be Client Components` — [Error Handling](https://nextjs.org/docs/14/app/building-your-application/routing/error-handling). Promovido a requisito em O3 (achado de RI-06); sem isso o build falha | B | `next build` falha sem `'use client'` | **Sim** — BLOQUEANTE, quebra o build |
 
 ### 7.13 Suspense, lazy e code-splitting
 
@@ -493,14 +494,13 @@ O coder **não pode** usar nada abaixo enquanto D2 = permanecer no React 18. Uso
 | RQ-R-96 | ✅ | `page.tsx` exporta `metadata` ou `generateMetadata`, **ou** herda explicitamente do `layout.tsx` do grupo — observado em 8 das 9 páginas; a exceção (`app/(dark)/page.tsx`) herda de `app/(dark)/layout.tsx`. Semântica de herança confirmada pela doc: `title.default` do layout serve de fallback para filho sem `title` próprio — [generateMetadata](https://nextjs.org/docs/14/app/api-reference/functions/generate-metadata#default) | B,R | build | **Sim** — página sem metadata **e** sem layout que a cubra é regressão de SEO |
 | RQ-R-97 | ✅ | Rota dinâmica `[slug]` exporta `generateStaticParams` — **convenção observada em todas as 3 trilhas**, mecanismo oficial para gerar rotas dinâmicas em build time — [generateStaticParams](https://nextjs.org/docs/14/app/api-reference/functions/generate-static-params) | B | build | **Sim** |
 | RQ-R-98 | ✅ | Conteúdo vindo de fonte não confiável passa por `isomorphic-dompurify` antes de `dangerouslySetInnerHTML` — dependência já presente para isso. **Sem contrapartida na doc do Next.js** (não é uma feature do framework); é regra de segurança do projeto, já em vigor no `CLAUDE.md` do repo (padrão do `ChapterReader`) | R,U | teste com payload XSS | **Sim** — BLOQUEANTE de segurança |
+| RQ-R-99 | ✅ | `viewport`/`themeColor` **não vão dentro do objeto `metadata`** — deprecados desde o Next.js 14, migrar para `generateViewport`. Confirmado pela doc: campos citados apenas para sinalizar a depreciação, redirecionando à função própria — [Metadata](https://nextjs.org/docs/14/app/building-your-application/optimizing/metadata) (ver nota da pesquisa RI-06). Promovido a requisito em O3 | B | `next build`/lint podem não pegar; revisão manual de `metadata` novo | **Sim** — API deprecada que o coder pode reintroduzir por hábito de versões anteriores |
 
-**Achados novos da pesquisa, sem requisito prévio na matriz** (não promovidos a `RQ-R-*` nesta rodada — fora do escopo de O1, que é grounding + probe, não reabertura da matriz; candidatos a considerar em O3):
+**Achados novos da pesquisa, sem requisito prévio na matriz** (não promovidos a `RQ-R-*` nesta rodada — fora do escopo de O1, que é grounding + probe, não reabertura da matriz; ficam como nota, sem consequência de build/runtime que justifique requisito agora):
 
 - **`server-only`/`client-only`** (pacotes npm oficiais para forçar erro de build se código server-only vazar para o client, ou vice-versa) — não estão instalados no repo hoje; a matriz atual não tem requisito equivalente.
 - **Padrão de passar Server Component como `children`/prop de um Client Component** ("Supported Pattern") é a base formal de RQ-R-08 (children como slot) aplicada especificamente à fronteira RSC — hoje RQ-R-08 não menciona App Router.
-- **`error.tsx` deve ser Client Component** (regra explícita da doc, `'use client'` obrigatório) — RQ-R-65 cita `error.tsx` como mecanismo idiomático mas não registra essa obrigação.
 - **`loading.tsx` cria Suspense boundary automático por segmento** — RQ-R-70 já cita isso; a doc confirma o mecanismo exato (aninhado dentro do `layout.js`, envolve `page.js` e filhos).
-- **`viewport`/`themeColor` dentro do objeto `metadata` estão deprecados desde o Next.js 14** (devem migrar para `generateViewport`) — não há requisito na matriz sobre isso; relevante se alguma página nova precisar de viewport customizado.
 
 ---
 
@@ -759,7 +759,7 @@ Cada onda é branch + PR, com pausa e handoff ao dono ao final. Nenhuma onda com
 | **O0** | Aprovação deste SPEC + decisões D1–D6 | — | Dono responde as 6 decisões | ✅ **Feito** — 2026-08-01, todas seguiram a recomendação (§3) |
 | **O1** | RI-06: pesquisa `nextjs-app-router-features.md`; RI-05: probe de APIs. Atualizar §7.18 e resolver os 🔎 | O0 ✅ | §7.18 deixa de ser provisória | ✅ **Feito** — RI-06: §7.18 fundamentada; RI-05: RQ-R-84 ❌, RQ-R-92a–d resolvidos (❌/✅/✅/❌), zero 🔎 restantes na matriz |
 | **O2** | `npm install` (§2.3); baseline: rodar G1/G2/G4 no repo como está e registrar o resultado. Depois RI-01, RI-02, RI-03, RI-07 + um teste-canário por camada (unit, E2E, a11y) | O0 (D1) | G1–G6 rodam verdes num componente existente | ✅ **Feito** — feature `001-frontend-test-infra`, executada fora de ordem por decisão do dono (antes de O1/O3-O6) |
-| **O3** | Refatorar `react-ts-coder.md` (RF-C-01…09) | O1, O2 | Coder recusa plano inválido; carrega grounding | Pendente |
+| **O3** | Refatorar `react-ts-coder.md` (RF-C-01…09) | O1, O2 | Coder recusa plano inválido; carrega grounding | ✅ **Feito** — `react-ts-coder.md` refatorado (RF-C-01…09); promovidos RQ-R-65a (`error.tsx` Client Component) e RQ-R-99 (`viewport`/`themeColor` deprecados) à matriz §7 |
 | **O4** | Criar `frontend-planner` e `frontend-tester` | O2, O3 | Contratos §5.2 e §5.4 respeitados | Pendente |
 | **O5** | Criar `frontend-reviewer` | O4 | Contrato §5.5 respeitado | Pendente |
 | **O6** | Run piloto (D6) + teste dos 3 defeitos injetados (CA-S-05) | O5 | CA-S-01…CA-S-07 | Pendente |
@@ -829,6 +829,19 @@ seguiram a recomendação, O0 está fechada e nada mais bloqueia O1.
    `useActionState` (`RQ-R-92a`) ❌; `useOptimistic` (`RQ-R-92b`) ✅ tecnicamente disponível;
    `useFormStatus` (`RQ-R-92c`) ✅ tecnicamente disponível; Actions como fluxo completo
    (`RQ-R-92d`) ❌. Zero 🔎 restantes na matriz.
+
+✅ **O3 concluída em 2026-08-01**: `react-ts-coder.md` refatorado atendendo RF-C-01…RF-C-09 —
+entrada passa a ser `01-plan.md` com gate de recusa, grounding dos 3 documentos de pesquisa
+carregado obrigatoriamente, seção de fronteira server/client fundamentada na §7.18, lista de APIs
+proibidas fundamentada na §7.17 (com os vereditos do probe RI-05), saída seguindo o contrato
+`02-impl.md`, `tools` sem `Bash` mantido, `model: sonnet`/`effort: high` mantido, princípios
+anteriores preservados, e a regra de que desvio do plano é permitido mas silêncio não. Dois
+achados da §7.18 (RQ-R-65a: `error.tsx` Client Component obrigatório; RQ-R-99: `viewport`/
+`themeColor` deprecados) foram promovidos a requisito na matriz.
+
+**Próximo passo — O4**: criar `frontend-planner` e `frontend-tester` (RF-P-01…09, RF-T-01…08),
+respeitando os contratos §5.2 e §5.4. Conforme a metodologia SPEC do workspace, O4 roda em
+**sessão própria**.
 
 **Próximo passo — O3**: refatorar `react-ts-coder.md` (RF-C-01…09), agora com os três documentos
 de grounding completos e a matriz §7/§8 sem nenhuma disponibilidade indecidida. Conforme a
