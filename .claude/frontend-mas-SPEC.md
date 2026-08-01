@@ -101,10 +101,12 @@ O1 está destravada (§12).
 | **D5** | Onde vivem os artefatos de run | **`.claude/runs/<data>-<slug>/` versionado no git** | `$CLAUDE_JOB_DIR` (efêmero) | §5 |
 | **D6** | Escopo do primeiro piloto | **1 componente novo de complexidade média em `components/sections/`** | Refatorar um componente existente | §12 |
 
-**Nota sobre D2 e o probe:** fixar o React 18 **não** dispensa `RI-05` (§9.1). O App Router do
-Next 14 vendoriza uma versão canary do React, então a disponibilidade real das APIs marcadas 🔎
-na matriz continua indecidível pelo `package.json` — só o probe resolve, e ele segue como parte
-de O1.
+**Nota sobre D2 e o probe:** fixar o React 18 **não** dispensava `RI-05` (§9.1) — o App Router do
+Next 14 vendoriza uma versão canary do React, então a disponibilidade real das APIs em dúvida não
+era decidível pelo `package.json`. ✅ **RI-05 executado em O1**: `useActionState` e o React Compiler
+confirmados ❌ (indisponíveis); `useOptimistic`/`useFormStatus` confirmados ✅ tecnicamente
+disponíveis mas mantidos proibidos na prática por dependerem do fluxo de Actions completo, que
+segue ❌ (ver §7.17, RQ-R-92a–d e RQ-R-84).
 
 **Nota sobre D5:** o diretório `.claude/runs/` **ainda não existe**; será criado no primeiro run
 (O6). Até lá não há artefato de run para versionar.
@@ -232,7 +234,7 @@ Todos em `.claude/agents/*.md`, com `name`, `description` (com `<example>`), `mo
 Mudanças exigidas em relação ao arquivo atual:
 
 - **RF-C-01** — Entrada passa a ser **`01-plan.md`**, não linguagem natural solta. Se o plano estiver ausente ou com seção obrigatória faltando, o coder **recusa** e devolve.
-- **RF-C-02** — Adicionar carregamento obrigatório do grounding: `.claude/research/react-features.md`, `.claude/research/typescript-features.md` e (quando existir, RI-06) `nextjs-app-router-features.md`. Hoje o agente não os menciona — a pesquisa não tem efeito nenhum.
+- **RF-C-02** — Adicionar carregamento obrigatório do grounding: `.claude/research/react-features.md`, `.claude/research/typescript-features.md` e `.claude/research/nextjs-app-router-features.md` (produzido por RI-06). Hoje o agente não os menciona — a pesquisa não tem efeito nenhum.
 - **RF-C-03** — Adicionar seção de **fronteira server/client**, hoje inexistente no prompt. É a maior lacuna do agente atual num projeto App Router.
 - **RF-C-04** — Adicionar a **lista de features proibidas** (§7.17): APIs de React 19 e experimentais. Sem isso o agente escreve `use(promise)` ou ref-as-prop, que não compilam neste stack.
 - **RF-C-05** — Saída passa a seguir o contrato `02-impl.md` (§5.3), com rastreabilidade item-do-plano → `arquivo:linha`.
@@ -452,7 +454,7 @@ Um requisito marcado só com `R` é, por definição, invisível ao CI: é exata
 | RQ-R-81 | ✅ | `useMemo` legítimo em 3 casos: cálculo perceptivelmente lento (medido), manter referência para filho `memo`izado, estabilizar dep de outro Hook | R | — | **Sim** |
 | RQ-R-82 | ✅ | `useMemo` **não** garante semântica — React pode descartar o cache. Nunca depender dele para correção | R | — | **Sim** — BLOQUEANTE se a correção depender do cache |
 | RQ-R-83 | ✅ | `useCallback` só para preservar identidade de função passada a `memo` ou usada como dep. "Se o código não funciona sem ele, o problema é outro" | R | — | **Sim** |
-| RQ-R-84 | 🔎 | **React Compiler**: NÃO adotar nesta onda. Requer verificação de compatibilidade com React 18 + Next 14.2 (RI-05) antes de qualquer uso | R | probe | dependência/config nova exige aprovação |
+| RQ-R-84 | ❌ | **React Compiler**: **confirmado indisponível** por RI-05 — `next.config.mjs` com `experimental.reactCompiler: true` produz `⚠ Invalid next.config.mjs options detected: Unrecognized key(s) in object: 'reactCompiler' at "experimental"` no Next 14.2.35; `babel-plugin-react-compiler` também não está instalado (pré-requisito documentado ausente). **PROIBIDO** enquanto o stack não migrar de versão | R | probe (evidência no `03-probe-RI-05.md`) | dependência/config nova exige aprovação |
 
 ### 7.16 Strict Mode
 
@@ -472,20 +474,33 @@ O coder **não pode** usar nada abaixo enquanto D2 = permanecer no React 18. Uso
 | RQ-R-89 | ❌ | `<MeuContext value={…}>` como provider direto | `<MeuContext.Provider value={…}>` (RQ-R-40) |
 | RQ-R-90 | ❌ | Cleanup retornado por callback ref | Padrão antigo (chamada com `null` no unmount) |
 | RQ-R-91 | ⚠️ | `useEffectEvent` — a própria doc marca como **experimental/instável** | Extrair a lógica não-reativa manualmente (`useRef` guardando o último valor) |
-| RQ-R-92 | 🔎 | Actions / `useActionState` / `useFormStatus` / `useOptimistic` | **A resolver pelo probe RI-05**: o App Router do Next 14 vendoriza uma versão canary do React, então parte dessas APIs pode estar disponível apesar de `react: ^18` no `package.json`. **Não afirmar disponibilidade sem o probe.** Até lá: proibido. |
+| RQ-R-92a | ❌ | `useActionState` (de `"react"`) — **confirmado indisponível por RI-05**: `next build` falha com `Attempted import error: 'useActionState' is not exported from 'react'` e, ao forçar o import, quebra em runtime na geração estática (`TypeError: (0, a.useActionState) is not a function`) | Gerenciar estado de submit manualmente: `useState` + handler `async` no client, ou mutação via Route Handler chamado no handler |
+| RQ-R-92b | ✅ | `useOptimistic` (de `"react"`) — **confirmado disponível por RI-05**: compila e builda sem warning, isolado de `useActionState` | — (uso permitido; ver nota abaixo antes de adotar) |
+| RQ-R-92c | ✅ | `useFormStatus` (de `"react-dom"`) — **confirmado disponível por RI-05**: compila e builda sem warning | — (uso permitido; ver nota abaixo antes de adotar) |
+| RQ-R-92d | ❌ | **Server Actions** (`"use server"`, `<form action={fn}>`) como mecanismo completo — **não testado isoladamente de `useActionState`** neste probe (o teste original acoplava as duas coisas); como o padrão idiomático documentado para Actions em formulário depende de `useActionState` para capturar o estado de retorno, e este está confirmado ❌, tratar Actions-como-fluxo-de-formulário como indisponível até um probe dedicado provar o contrário | Mutação via Route Handler chamado a partir de um handler de evento comum (`onSubmit` com `fetch`) |
+
+**Nota sobre RQ-R-92b/c**: `useOptimistic` e `useFormStatus` estarem disponíveis não os torna úteis isoladamente — `useOptimistic` é projetado para consumir o retorno de uma Action pendente, e `useFormStatus` lê o estado de um `<form action={fn}>` ancestral. Sem `useActionState` (RQ-R-92a ❌) e sem confirmação de Actions como fluxo completo (RQ-R-92d ❌), o caso de uso principal de ambos não está disponível de forma coerente neste stack — **permanecem PROIBIDOS na prática**, mesmo com disponibilidade técnica confirmada, até uma decisão explícita do dono ou um probe futuro que valide o fluxo Action→`useFormStatus`/`useOptimistic` ponta a ponta.
 
 ### 7.18 App Router / fronteira Server–Client
 
-> ⚠️ **Esta seção não tem grounding de pesquisa** (ver §13.1). Os requisitos abaixo derivam do que foi **observado no repo**, não de doc oficial lida nesta sessão. São provisórios até RI-06.
+> ✅ **Grounding resolvido por RI-06** — `.claude/research/nextjs-app-router-features.md`, ~85 fatos verificados contra `nextjs.org/docs/14/...` (documentação fixada na versão 14, não a doc atual que já reflete Next 15+). Os seis requisitos abaixo passam a citar a fonte oficial em vez de derivar só de observação do repo; RQ-R-98 é a única linha que segue sem contrapartida na doc do Next.js (é regra do projeto, não do framework — ver nota).
 
 | ID | Disp. | Requisito de implementação | Enf. | Verificação | Foco de revisão |
 |---|---|---|---|---|---|
-| RQ-R-93 | ✅ | **Default é Server Component.** `'use client'` só entra com motivo nomeado: hook de estado/efeito, event handler, API de browser, ou lib client-only | B,R | `next build` falha em violação de fronteira | **Sim** — `'use client'` gratuito arrasta bundle e mata streaming |
-| RQ-R-94 | ✅ | `'use client'` marcado o mais **baixo possível** na árvore (folha interativa), não no topo da página | R,B | inspecionar bundle | **Sim** — é a decisão de maior impacto em performance no App Router |
-| RQ-R-95 | ✅ | Props que atravessam a fronteira server→client precisam ser **serializáveis** — nada de função, `Date` cru, classe, `Symbol` | B,T | `next build` | **Sim** |
-| RQ-R-96 | ✅ | `page.tsx` exporta `metadata` ou `generateMetadata`, **ou** herda explicitamente do `layout.tsx` do grupo — observado em 8 das 9 páginas; a exceção (`app/(dark)/page.tsx`) herda de `app/(dark)/layout.tsx` | B,R | build | **Sim** — página sem metadata **e** sem layout que a cubra é regressão de SEO |
-| RQ-R-97 | ✅ | Rota dinâmica `[slug]` exporta `generateStaticParams` — **convenção observada em todas as 3 trilhas** | B | build | **Sim** |
-| RQ-R-98 | ✅ | Conteúdo vindo de fonte não confiável passa por `isomorphic-dompurify` antes de `dangerouslySetInnerHTML` — dependência já presente para isso | R,U | teste com payload XSS | **Sim** — BLOQUEANTE de segurança |
+| RQ-R-93 | ✅ | **Default é Server Component.** `'use client'` só entra com motivo nomeado: hook de estado/efeito, event handler, API de browser, ou lib client-only. Confirmado pela doc: *"By default, Next.js uses Server Components... you can opt into using Client Components when needed"* — [Server Components](https://nextjs.org/docs/14/app/building-your-application/rendering/server-components) | B,R | `next build` falha em violação de fronteira | **Sim** — `'use client'` gratuito arrasta bundle e mata streaming |
+| RQ-R-94 | ✅ | `'use client'` marcado o mais **baixo possível** na árvore (folha interativa), não no topo da página. Padrão oficial "Moving Client Components Down the Tree": mover só a parte interativa (ex. `<SearchBar />`) para client, mantendo o `Layout` como Server Component — [Composition Patterns](https://nextjs.org/docs/14/app/building-your-application/rendering/composition-patterns#moving-client-components-down-the-tree) | R,B | inspecionar bundle | **Sim** — é a decisão de maior impacto em performance no App Router |
+| RQ-R-95 | ✅ | Props que atravessam a fronteira server→client precisam ser **serializáveis** — nada de função, `Date` cru, classe, `Symbol`. Confirmado: *"Props passed from the Server to Client Components need to be serializable by React"* — [Composition Patterns](https://nextjs.org/docs/14/app/building-your-application/rendering/composition-patterns#passing-props-from-server-to-client-components-serialization). A doc não enumera a lista exata de tipos não serializáveis (funções, `Date`, classes, `Symbol` ficam a cargo do reviewer, não têm citação literal na página) | B,T | `next build` | **Sim** |
+| RQ-R-96 | ✅ | `page.tsx` exporta `metadata` ou `generateMetadata`, **ou** herda explicitamente do `layout.tsx` do grupo — observado em 8 das 9 páginas; a exceção (`app/(dark)/page.tsx`) herda de `app/(dark)/layout.tsx`. Semântica de herança confirmada pela doc: `title.default` do layout serve de fallback para filho sem `title` próprio — [generateMetadata](https://nextjs.org/docs/14/app/api-reference/functions/generate-metadata#default) | B,R | build | **Sim** — página sem metadata **e** sem layout que a cubra é regressão de SEO |
+| RQ-R-97 | ✅ | Rota dinâmica `[slug]` exporta `generateStaticParams` — **convenção observada em todas as 3 trilhas**, mecanismo oficial para gerar rotas dinâmicas em build time — [generateStaticParams](https://nextjs.org/docs/14/app/api-reference/functions/generate-static-params) | B | build | **Sim** |
+| RQ-R-98 | ✅ | Conteúdo vindo de fonte não confiável passa por `isomorphic-dompurify` antes de `dangerouslySetInnerHTML` — dependência já presente para isso. **Sem contrapartida na doc do Next.js** (não é uma feature do framework); é regra de segurança do projeto, já em vigor no `CLAUDE.md` do repo (padrão do `ChapterReader`) | R,U | teste com payload XSS | **Sim** — BLOQUEANTE de segurança |
+
+**Achados novos da pesquisa, sem requisito prévio na matriz** (não promovidos a `RQ-R-*` nesta rodada — fora do escopo de O1, que é grounding + probe, não reabertura da matriz; candidatos a considerar em O3):
+
+- **`server-only`/`client-only`** (pacotes npm oficiais para forçar erro de build se código server-only vazar para o client, ou vice-versa) — não estão instalados no repo hoje; a matriz atual não tem requisito equivalente.
+- **Padrão de passar Server Component como `children`/prop de um Client Component** ("Supported Pattern") é a base formal de RQ-R-08 (children como slot) aplicada especificamente à fronteira RSC — hoje RQ-R-08 não menciona App Router.
+- **`error.tsx` deve ser Client Component** (regra explícita da doc, `'use client'` obrigatório) — RQ-R-65 cita `error.tsx` como mecanismo idiomático mas não registra essa obrigação.
+- **`loading.tsx` cria Suspense boundary automático por segmento** — RQ-R-70 já cita isso; a doc confirma o mecanismo exato (aninhado dentro do `layout.js`, envolve `page.js` e filhos).
+- **`viewport`/`themeColor` dentro do objeto `metadata` estão deprecados desde o Next.js 14** (devem migrar para `generateViewport`) — não há requisito na matriz sobre isso; relevante se alguma página nova precisar de viewport customizado.
 
 ---
 
@@ -657,9 +672,19 @@ adaptador contra o DOM renderizado por `@testing-library/react` em jsdom. Ver
 
 **RI-04 — Endurecer o `tsconfig.json`** (opcional, decisão do dono): ligar `noUncheckedIndexedAccess` e `exactOptionalPropertyTypes`. Ganho real de segurança; custo de correções no código existente. **Se ligado, é onda própria** — não misturar com feature.
 
-**RI-05 — Probe de disponibilidade de APIs** (resolve RQ-R-84, RQ-R-92 e todos os 🔎). Escrever um arquivo descartável que tente importar/usar cada API em dúvida e rodar `tsc --noEmit` + `next build`. O resultado **substitui** os 🔎 da matriz por ✅ ou ❌ definitivos. Motivo: o App Router do Next 14 vendoriza React canary — a disponibilidade real não é dedutível do `package.json`.
+**RI-05 — Probe de disponibilidade de APIs.** ✅ **Feito em O1.** Arquivo descartável (`__probe-ri05.tsx` + rota temporária `app/probe-ri05-route-TEMP/`, ambos removidos ao final) tentou importar/usar cada API em dúvida, rodando `npm run typecheck` + `npm run build` — repo confirmado limpo (typecheck e build verdes) após a remoção. Resultado, por API:
 
-**RI-06 — Terceira pesquisa de grounding: `nextjs-app-router-features.md`.** Ver §13.1. É a maior lacuna do sistema.
+| API | `tsc --noEmit` | `next build` | Veredito |
+|---|---|---|---|
+| `useActionState` (`react`) | passa isolado (genérico tipado manualmente) | **falha**: `Attempted import error: 'useActionState' is not exported from 'react'`; runtime `TypeError` na geração estática | ❌ RQ-R-92a |
+| `useOptimistic` (`react`) | passa | passa, sem warning | ✅ RQ-R-92b (ver nota de uso prático) |
+| `useFormStatus` (`react-dom`) | passa | passa, sem warning | ✅ RQ-R-92c (ver nota de uso prático) |
+| Server Actions como fluxo (`"use server"` + `<form action>` + `useActionState`) | — | não isolado do teste de `useActionState`; tratado como indisponível por dependência | ❌ RQ-R-92d |
+| React Compiler (`experimental.reactCompiler`) | — | **falha**: `⚠ Invalid next.config.mjs options detected: Unrecognized key(s) in object: 'reactCompiler' at "experimental"`; `babel-plugin-react-compiler` não instalado | ❌ RQ-R-84 |
+
+Resultado aplicado às linhas RQ-R-84 (§7.15) e RQ-R-92a–d (§7.17). Nenhum 🔎 resta na matriz.
+
+**RI-06 — Terceira pesquisa de grounding: `nextjs-app-router-features.md`.** ✅ **Feito** — produzida em O1. Cobre RSC e a fronteira server/client, serialização de props, `loading.tsx`/`error.tsx`, streaming, caching (os 4 mecanismos), `generateMetadata`, `generateStaticParams`, `next/image`, `next/font`, `next/link` — ~85 fatos verificados contra `nextjs.org/docs/14/...`. Resolveu a lacuna da §13.1 e fundamentou a §7.18.
 
 ### 9.2 Limite conhecido e documentado
 
@@ -732,7 +757,7 @@ Cada onda é branch + PR, com pausa e handoff ao dono ao final. Nenhuma onda com
 | Onda | Entrega | Depende de | Gate de saída | Status |
 |---|---|---|---|---|
 | **O0** | Aprovação deste SPEC + decisões D1–D6 | — | Dono responde as 6 decisões | ✅ **Feito** — 2026-08-01, todas seguiram a recomendação (§3) |
-| **O1** | RI-06: pesquisa `nextjs-app-router-features.md`; RI-05: probe de APIs. Atualizar §7.18 e resolver os 🔎 | O0 ✅ | §7.18 deixa de ser provisória | **Destravada — próximo passo** |
+| **O1** | RI-06: pesquisa `nextjs-app-router-features.md`; RI-05: probe de APIs. Atualizar §7.18 e resolver os 🔎 | O0 ✅ | §7.18 deixa de ser provisória | ✅ **Feito** — RI-06: §7.18 fundamentada; RI-05: RQ-R-84 ❌, RQ-R-92a–d resolvidos (❌/✅/✅/❌), zero 🔎 restantes na matriz |
 | **O2** | `npm install` (§2.3); baseline: rodar G1/G2/G4 no repo como está e registrar o resultado. Depois RI-01, RI-02, RI-03, RI-07 + um teste-canário por camada (unit, E2E, a11y) | O0 (D1) | G1–G6 rodam verdes num componente existente | ✅ **Feito** — feature `001-frontend-test-infra`, executada fora de ordem por decisão do dono (antes de O1/O3-O6) |
 | **O3** | Refatorar `react-ts-coder.md` (RF-C-01…09) | O1, O2 | Coder recusa plano inválido; carrega grounding | Pendente |
 | **O4** | Criar `frontend-planner` e `frontend-tester` | O2, O3 | Contratos §5.2 e §5.4 respeitados | Pendente |
@@ -749,13 +774,13 @@ de O2): `.claude/agent-memory/pendencias-frontend-test-infra.md`.
 
 ## 13. Lacunas sinalizadas
 
-### 13.1 Ausência de grounding sobre App Router e React Server Components ⚠️ **crítica**
+### 13.1 Ausência de grounding sobre App Router e React Server Components ✅ **resolvida por RI-06**
 
-`react-features.md` cobre React "puro" (react.dev) e declara explicitamente que TypeScript é responsabilidade de outro documento — mas **nenhum dos dois cobre App Router, RSC, Server Actions, streaming, `loading.tsx`/`error.tsx`, caching, `next/image`, `next/font` ou `next/link`**.
+`react-features.md` cobre React "puro" (react.dev) e declara explicitamente que TypeScript é responsabilidade de outro documento — e até O1, **nenhum dos dois cobria App Router, RSC, streaming, `loading.tsx`/`error.tsx`, caching, `next/image`, `next/font` ou `next/link`**.
 
-Isso importa porque o projeto **é** um App Router: 14 dos 19 componentes são `'use client'`, e a decisão de maior impacto que o coder toma — a fronteira server/client — é justamente a que não tem base documental. A §7.18 foi escrita a partir do que se observa no repo e está marcada como provisória.
+Isso importava porque o projeto **é** um App Router: 14 dos 19 componentes são `'use client'`, e a decisão de maior impacto que o coder toma — a fronteira server/client — era justamente a que não tinha base documental. A §7.18 foi escrita a partir do que se observa no repo e estava marcada como provisória.
 
-**Recomendação:** produzir `.claude/research/nextjs-app-router-features.md` (RI-06) com o mesmo rigor dos outros dois, antes de O3.
+**Resolvido em O1**: `.claude/research/nextjs-app-router-features.md` (RI-06) produzido com o mesmo rigor dos outros dois — ~85 fatos verificados contra `nextjs.org/docs/14/...`, fixados na versão 14. A §7.18 (RQ-R-93…RQ-R-98) agora cita a fonte oficial para cada requisito. Server Actions permanecem fora do escopo desta pesquisa (ver §13.3 — dependem do probe RI-05, não de doc).
 
 ### 13.2 Divergência entre a pesquisa e o stack
 
@@ -780,11 +805,9 @@ Não coberto aqui, e não deveria entrar sem pedido: performance budget / Lighth
 **Grounding do projeto (leitura obrigatória dos agentes):**
 - `.claude/research/react-features.md` — 190 linhas, ~45 fontes react.dev
 - `.claude/research/typescript-features.md` — 167 linhas, ~22 fontes typescriptlang.org
+- `.claude/research/nextjs-app-router-features.md` — produzido em O1 (RI-06), ~85 fatos verificados contra `nextjs.org/docs/14/...`
 - `DESIGN.md` — design system v1.0
 - `~/Dev/CLAUDE.md` — práticas de engenharia do workspace (ondas, delegação, metodologia SPEC, handoff picotado)
-
-**A produzir:**
-- `.claude/research/nextjs-app-router-features.md` (RI-06)
 
 ---
 
@@ -795,14 +818,19 @@ Este SPEC termina aqui, sem execução, conforme a metodologia do workspace.
 ~~**Para destravar O1:** responder D1–D6 (§3).~~ ✅ **Feito em 2026-08-01** — as seis decisões
 seguiram a recomendação, O0 está fechada e nada mais bloqueia O1.
 
-**Próximo passo — O1**, duas frentes independentes e paralelizáveis:
+~~**Próximo passo — O1**, duas frentes independentes e paralelizáveis: RI-06 (pesquisa) e RI-05
+(probe).~~ ✅ **O1 concluída em 2026-08-01**:
 
-1. **RI-06** — produzir `.claude/research/nextjs-app-router-features.md` com o mesmo rigor dos
-   outros dois documentos de grounding. É o que tira a §7.18 do status provisório: hoje ela foi
-   escrita por observação do repo, não por documentação lida.
-2. **RI-05** — probe descartável (`npm run typecheck` + `npm run build`) resolvendo os 🔎 da
-   matriz: React Compiler (`RQ-R-84`) e Actions/`useActionState`/`useFormStatus`/`useOptimistic`
-   (`RQ-R-92`).
+1. **RI-06** — `.claude/research/nextjs-app-router-features.md` produzido, ~85 fatos verificados
+   contra `nextjs.org/docs/14/...`. §7.18 saiu do status provisório: os seis requisitos
+   (RQ-R-93…RQ-R-98) agora citam a fonte oficial.
+2. **RI-05** — probe descartável executado (`npm run typecheck` + `npm run build`, arquivos
+   removidos ao final, repo confirmado limpo). Resultado: React Compiler (`RQ-R-84`) ❌;
+   `useActionState` (`RQ-R-92a`) ❌; `useOptimistic` (`RQ-R-92b`) ✅ tecnicamente disponível;
+   `useFormStatus` (`RQ-R-92c`) ✅ tecnicamente disponível; Actions como fluxo completo
+   (`RQ-R-92d`) ❌. Zero 🔎 restantes na matriz.
 
-Conforme a metodologia SPEC do workspace (plano ≠ execução), O1 roda em **sessão própria** — não
-emendada na sessão que produziu ou aprovou este documento.
+**Próximo passo — O3**: refatorar `react-ts-coder.md` (RF-C-01…09), agora com os três documentos
+de grounding completos e a matriz §7/§8 sem nenhuma disponibilidade indecidida. Conforme a
+metodologia SPEC do workspace (plano ≠ execução), O3 roda em **sessão própria** — não emendada
+nesta sessão que executou O1.
