@@ -1,11 +1,12 @@
 # SPEC — Sistema Multiagêntico de Frontend (frontend-MAS)
 
 **Projeto:** medtech-community
-**Status:** PROPOSTA — aguarda aprovação do dono antes de qualquer execução dos 4 agentes.
+**Status:** APROVADO — decisões D1–D6 respondidas em 2026-08-01 (§3), todas seguindo a
+recomendação. Onda **O0 fechada**; **O1 destravada** e é o próximo passo.
 **Pré-requisito O2 (§12) já executado**: a feature `001-frontend-test-infra` entregou a
 infraestrutura de verificação (ver §9) — os 4 agentes do pipeline em si (planner/coder/tester/
 reviewer) continuam não construídos.
-**Versão:** 1.0 · 2026-07-24
+**Versão:** 1.1 · 2026-08-01 (1.0 · 2026-07-24)
 **Autor:** sessão Claude Code (worktree `add-react-ts-coder-agent`)
 
 ---
@@ -85,18 +86,28 @@ Convenções observadas: `export default` do componente + `interface XProps` no 
 
 ---
 
-## 3. Decisões que precisam do dono
+## 3. Decisões do dono — ✅ RESPONDIDAS em 2026-08-01
 
-Escritas com recomendação para não bloquear a leitura. O SPEC assume o padrão recomendado; se o dono decidir diferente, as seções marcadas mudam.
+**Todas as seis seguiram a recomendação do SPEC.** Nenhuma seção precisou ser reescrita: o que
+estava escrito como "padrão assumido" passa a ser decisão vigente. A onda **O0 está fechada** e
+O1 está destravada (§12).
 
-| # | Decisão | Padrão assumido (recomendado) | Alternativa | Impacta |
+| # | Decisão | ✅ Escolhido | Alternativa descartada | Rege |
 |---|---|---|---|---|
-| **D1** | Infra de teste | **Vitest + RTL + Playwright + axe** — Next 14 documenta oficialmente Vitest e Playwright | Modo mínimo: só `lint`+`tsc`+`build` (agente de teste vira "verificador estático") | §9, coluna VERIF de toda a matriz |
-| **D2** | Versão do React | **Permanecer no React 18.** Features 19-only ficam PROIBIDAS ao coder | Migrar para 19 (libera `use()`, ref-as-prop, Actions) | §7.17, todas as linhas ❌ |
+| **D1** | Infra de teste | **Vitest + RTL + Playwright + axe** — mantém o que a feature `001-frontend-test-infra` entregou e validou | Modo mínimo: só `lint`+`tsc`+`build` | §9, coluna VERIF de toda a matriz |
+| **D2** | Versão do React | **Permanecer no React 18.** Features 19-only são PROIBIDAS ao coder | Migrar para 19 (libera `use()`, ref-as-prop, Actions) | §7.17, todas as linhas ❌ |
 | **D3** | Poder de escrita do reviewer | **Sem `Write`/`Edit`** — read-only por ausência de ferramenta, como os validadores do workspace; o relatório volta como texto final e o orquestrador persiste | Dar `Write` restrito ao arquivo de review | §6.4 |
 | **D4** | Orquestração | **Handoff picotado manual** — cada agente para e devolve o controle, conforme `~/Dev/CLAUDE.md` | Workflow automático encadeado | §4.3 |
-| **D5** | Onde vivem os artefatos de run | `.claude/runs/<data>-<slug>/` versionado no git | `$CLAUDE_JOB_DIR` (efêmero) | §5 |
-| **D6** | Escopo do primeiro piloto | 1 componente novo de complexidade média em `components/sections/` | Refatorar um componente existente | §12 |
+| **D5** | Onde vivem os artefatos de run | **`.claude/runs/<data>-<slug>/` versionado no git** | `$CLAUDE_JOB_DIR` (efêmero) | §5 |
+| **D6** | Escopo do primeiro piloto | **1 componente novo de complexidade média em `components/sections/`** | Refatorar um componente existente | §12 |
+
+**Nota sobre D2 e o probe:** fixar o React 18 **não** dispensa `RI-05` (§9.1). O App Router do
+Next 14 vendoriza uma versão canary do React, então a disponibilidade real das APIs marcadas 🔎
+na matriz continua indecidível pelo `package.json` — só o probe resolve, e ele segue como parte
+de O1.
+
+**Nota sobre D5:** o diretório `.claude/runs/` **ainda não existe**; será criado no primeiro run
+(O6). Até lá não há artefato de run para versionar.
 
 ---
 
@@ -720,8 +731,8 @@ Cada onda é branch + PR, com pausa e handoff ao dono ao final. Nenhuma onda com
 
 | Onda | Entrega | Depende de | Gate de saída | Status |
 |---|---|---|---|---|
-| **O0** | Aprovação deste SPEC + decisões D1–D6 | — | Dono responde as 6 decisões | — |
-| **O1** | RI-06: pesquisa `nextjs-app-router-features.md`; RI-05: probe de APIs. Atualizar §7.18 e resolver os 🔎 | O0 | §7.18 deixa de ser provisória | Pendente |
+| **O0** | Aprovação deste SPEC + decisões D1–D6 | — | Dono responde as 6 decisões | ✅ **Feito** — 2026-08-01, todas seguiram a recomendação (§3) |
+| **O1** | RI-06: pesquisa `nextjs-app-router-features.md`; RI-05: probe de APIs. Atualizar §7.18 e resolver os 🔎 | O0 ✅ | §7.18 deixa de ser provisória | **Destravada — próximo passo** |
 | **O2** | `npm install` (§2.3); baseline: rodar G1/G2/G4 no repo como está e registrar o resultado. Depois RI-01, RI-02, RI-03, RI-07 + um teste-canário por camada (unit, E2E, a11y) | O0 (D1) | G1–G6 rodam verdes num componente existente | ✅ **Feito** — feature `001-frontend-test-infra`, executada fora de ordem por decisão do dono (antes de O1/O3-O6) |
 | **O3** | Refatorar `react-ts-coder.md` (RF-C-01…09) | O1, O2 | Coder recusa plano inválido; carrega grounding | Pendente |
 | **O4** | Criar `frontend-planner` e `frontend-tester` | O2, O3 | Contratos §5.2 e §5.4 respeitados | Pendente |
@@ -781,4 +792,17 @@ Não coberto aqui, e não deveria entrar sem pedido: performance budget / Lighth
 
 Este SPEC termina aqui, sem execução, conforme a metodologia do workspace.
 
-**Para destravar O1:** responder D1–D6 (§3). As demais seções não dependem de mais nada.
+~~**Para destravar O1:** responder D1–D6 (§3).~~ ✅ **Feito em 2026-08-01** — as seis decisões
+seguiram a recomendação, O0 está fechada e nada mais bloqueia O1.
+
+**Próximo passo — O1**, duas frentes independentes e paralelizáveis:
+
+1. **RI-06** — produzir `.claude/research/nextjs-app-router-features.md` com o mesmo rigor dos
+   outros dois documentos de grounding. É o que tira a §7.18 do status provisório: hoje ela foi
+   escrita por observação do repo, não por documentação lida.
+2. **RI-05** — probe descartável (`npm run typecheck` + `npm run build`) resolvendo os 🔎 da
+   matriz: React Compiler (`RQ-R-84`) e Actions/`useActionState`/`useFormStatus`/`useOptimistic`
+   (`RQ-R-92`).
+
+Conforme a metodologia SPEC do workspace (plano ≠ execução), O1 roda em **sessão própria** — não
+emendada na sessão que produziu ou aprovou este documento.

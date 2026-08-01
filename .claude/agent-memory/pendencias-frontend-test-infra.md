@@ -32,6 +32,14 @@ completas e verificadas; Fase 7 (Polish) parcial. Relatório completo com númer
    piloto + teste dos 3 defeitos injetados). Cada onda ainda pausa para aprovação antes da
    próxima, por Princípio III.
 
+   **Atualização 2026-08-01:** a onda **O0 foi fechada** — as decisões D1–D6 (§3 do SPEC) foram
+   respondidas e todas seguiram a recomendação, então nenhuma seção precisou ser reescrita.
+   Decisões vigentes: stack de teste completa (D1), React 18 com APIs 19-only proibidas (D2),
+   reviewer read-only sem `Write`/`Edit` (D3), handoff picotado manual (D4), runs versionados em
+   `.claude/runs/<data>-<slug>/` (D5), piloto em componente novo de `components/sections/` (D6).
+   **O1 está destravada e é o próximo passo** — roda em sessão própria, por metodologia SPEC.
+   Nota: D2 **não** dispensa o probe `RI-05`, porque o App Router vendoriza React canary.
+
 ## Achados técnicos a lembrar (limitações a respeitar, não bugs a corrigir)
 
 - **Hero (`components/sections/VerticalHero.tsx`) é estruturalmente não verificável pelo axe**:
